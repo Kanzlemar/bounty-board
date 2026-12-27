@@ -1627,7 +1627,8 @@
     "commission": 2.5,
     "commission_dev": "mrZhigach",
     "commission_status": "due",
-    "commission_due_at": "2026-12-27T16:36:36Z"
+    "commission_due_at": "2026-12-27T16:36:36Z",
+    "reminded_at": "2026-12-27T22:38:54.122259+00:00"
   },
   "7307366247": {
     "board": 166,
