@@ -1682,7 +1682,8 @@
     "commission": 2.5,
     "commission_dev": "strathwelldynamics-spec",
     "commission_status": "due",
-    "commission_due_at": "2026-12-27T16:39:49Z"
+    "commission_due_at": "2026-12-27T16:39:49Z",
+    "reminded_at": "2026-12-27T22:44:40.732906+00:00"
   },
   "7313667048": {
     "board": 171,
