@@ -47,6 +47,7 @@ TOKEN_EXPIRY = "2027-01-25"  # PAT fine-grained local « agent-bounty-board » (
 #  → laisser vide : l'alerte d'expiration dormante ne se déclenche que si une date est posée
 TOKEN_WARN_DAYS = 7
 EXPIRY_FILE = STATE_DIR / "token_expiry.json"
+OUTBOX_FILE = STATE_DIR / "telegram_outbox.json"
 WITHDRAW_FILE = STATE_DIR / "withdraw_pending.json"
 MAX_INBOX_ALERTS = 10  # plafond de messages Telegram par passage sur la boîte de notifications
 
@@ -1046,6 +1047,24 @@ def sync_commissions(seen):
     return changed
 
 
+def flush_telegram_outbox():
+    """Envoie les messages déposés par LE FILON (state/telegram_outbox.json) puis vide la file."""
+    if not OUTBOX_FILE.exists():
+        return 0
+    try:
+        items = json.loads(OUTBOX_FILE.read_text(encoding="utf-8"))
+    except ValueError:
+        return 0
+    if not isinstance(items, list):
+        return 0
+    sent = 0
+    for text in items[:10]:
+        if isinstance(text, str) and text.strip() and notify.telegram(text.strip()[:500]):
+            sent += 1
+    OUTBOX_FILE.write_text("[]", encoding="utf-8")
+    return sent
+
+
 def withdraw_pending_claims(seen):
     """Retire les commentaires d'auto_claim restés sans PR (file state/withdraw_pending.json).
 
@@ -1148,6 +1167,7 @@ def main():
     voided = void_not_planned(seen)
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
+    flushed = flush_telegram_outbox()
     withdrawn = withdraw_pending_claims(seen)
     notified = notify_pending(seen)
     notif_state = load(NOTIFICATIONS_FILE, {})
@@ -1163,7 +1183,7 @@ def main():
         f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {tidied} board(s) nettoyé(s), "
         f"{reopened} rouverte(s), {voided} annulée(s) not_planned, {solved} réglée(s), "
         f"{commissions} commission(s) mise(s) à jour, "
-        f"{withdrawn} claim(s) vide(s) retiré(s), "
+        f"{withdrawn} claim(s) vide(s) retiré(s), {flushed} message(s) Telegram relayé(s), "
         f"{notified} annoncée(s) sur Telegram, {mentioned} notification(s) GitHub, "
         f"{expiry_warned} alerte expiration, {len(seen)} au total"
     )

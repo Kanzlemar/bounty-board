@@ -111,6 +111,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
+    monkeypatch.setattr(bot, "flush_telegram_outbox", lambda: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
     monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
@@ -193,6 +194,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
+    monkeypatch.setattr(bot, "flush_telegram_outbox", lambda: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
     monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(
@@ -905,6 +907,7 @@ def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
+    monkeypatch.setattr(bot, "flush_telegram_outbox", lambda: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
     monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(
@@ -1056,6 +1059,23 @@ def test_auto_claim_skips_assigned_low_amount_and_flag_off(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", False)
     assert bot.auto_claim(base, 800) is False
     assert len(calls) == 1
+
+
+def test_flush_telegram_outbox_envoie_et_vide(bot, tmp_path, monkeypatch):
+    outbox = tmp_path / "telegram_outbox.json"
+    monkeypatch.setattr(bot, "OUTBOX_FILE", outbox)
+    outbox.write_text('["💎 PERLE (privée, trouvée 1)", "💎 PÉPITE (publique, trouvée 2)"]', encoding="utf-8")
+    sent = []
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+    assert bot.flush_telegram_outbox() == 2
+    assert sent == ["💎 PERLE (privée, trouvée 1)", "💎 PÉPITE (publique, trouvée 2)"]
+    assert outbox.read_text(encoding="utf-8") == "[]"
+    assert bot.flush_telegram_outbox() == 0
+
+
+def test_flush_telegram_outbox_absent(bot, tmp_path, monkeypatch):
+    monkeypatch.setattr(bot, "OUTBOX_FILE", tmp_path / "absent.json")
+    assert bot.flush_telegram_outbox() == 0
 
 
 def test_withdraw_pending_claims_retires_empty_auto_claim(bot, monkeypatch, tmp_path):
@@ -1285,6 +1305,7 @@ def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
+    monkeypatch.setattr(bot, "flush_telegram_outbox", lambda: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
     monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
@@ -1399,6 +1420,7 @@ def test_main_adopte_une_prime_deja_sur_le_board(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
+    monkeypatch.setattr(bot, "flush_telegram_outbox", lambda: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
     monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(bot, "gh_get", fake_get)
