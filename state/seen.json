@@ -1690,6 +1690,10 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/3151",
     "at": "2026-12-27T17:02:18.803162+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 2.5,
+    "commission_dev": "mrZhigach",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-27T17:14:43Z"
   }
 }
