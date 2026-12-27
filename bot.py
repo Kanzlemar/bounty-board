@@ -128,13 +128,17 @@ def is_fresh(issue, now=None):
 
 CLAIM_TEMPLATE_RX = re.compile(r"comment\s+`?/claim`?\s+on this issue to claim it", re.I)
 LISTING_TITLE_RX = re.compile(r"^\[BOUNTY\s+\$[\d.,]+k?\]\s+\S+/\S+#\d+", re.I)
-DIGEST_TITLE_RX = re.compile(r"bounty\s+(alert|digest|scan|report)|new\s+opportunit|bounties\s+found", re.I)
+DIGEST_TITLE_RX = re.compile(
+    r"bounty\s+(alert|digest|scan|report|scout|briefing)|new\s+opportunit|bounties\s+found|简报",
+    re.I,
+)
 ISSUE_LINK_RX = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/issues/\d+")
 DIGEST_LABELS = {"bounty-alert", "bounty-digest", "bounty-scan"}
 
 FRAUD_RX = re.compile(
     r"(delivery team|no ?kyc|address shared privately|shared privately after confirmation|"
-    r"proposal first — no pr|fixed paid after merge|"
+    r"proposal[\s-]+first|fixed paid after merge|bounty request|unpaid and not escrowed|"
+    r"no separate reward has been approved|don'?t start work expecting payment|"
     r"bounty[\s\]]*proposal|bounty submission|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|"
     r"赏金提案|懸賞提案|悬赏提案|提议金额|私下提供|"
     r"submitted under[^\n]{0,80}\btrack\b|if it qualifies|will not open a pr until|"
@@ -181,8 +185,9 @@ CLAIM_TITLE_RX = re.compile(r"^\s*(?:\[)?claim(?:ing)?\b(?:\s*[:\-–—\]]|\s+[
 
 
 def is_question(issue):
-    """Question posée sur une prime (« Question: … ») : ce n'est pas l'annonce d'une prime."""
-    return bool(QUESTION_TITLE_RX.search(issue.get("title") or ""))
+    """Question posée sur une prime (« Question: … » ou titre interrogatif) : pas l'annonce d'une prime."""
+    title = (issue.get("title") or "").strip()
+    return bool(QUESTION_TITLE_RX.search(title)) or title.endswith("?")
 
 
 def is_claim_request(issue):

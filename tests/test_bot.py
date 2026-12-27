@@ -1274,6 +1274,50 @@ def test_is_fraud_flags_proposal_colon_community_bounty(bot):
     }) is False
 
 
+def test_is_fraud_flags_bounty_requests_and_unpaid_proposals(bot):
+    # fastify#7493 : « [Docs + bounty request] … » auto-proposé, « proposal-first », aucun label core.
+    assert bot.is_fraud({
+        "title": "[Docs + bounty request] Add README.id.md Indonesian translation — $100",
+        "body": "I'd like to propose, **proposal-first**: add README.id.md. Per EXPENSE_POLICY, "
+                "bounties are added by the core team with the bounty label.",
+    }) is True
+    assert bot.is_fraud({"title": "Add docs", "body": "proposal-first, no code yet"}) is True
+    # Solizardking/Crust#766 : 0.25 SOL « unpaid and not escrowed » ; le $20 000 venait d'un exemple chiffré.
+    assert bot.is_fraud({
+        "title": "[Imperial × Crust bounty] IMP-03: Fictional fee and funding display (0.25 SOL)",
+        "body": "**IMP-03 · one slot · 0.25 SOL on documented maintainer acceptance.** "
+                "Owner-approved commitment, unpaid and not escrowed. "
+                "Example: $20,000 at 0.001%/hour for 24h → $4.80.",
+    }) is True
+    # UniflexAI/tinynav#302 : « my proposed fee », aucun reward approuvé.
+    assert bot.is_fraud({
+        "title": "Test proposal for #300 — speed estimate when odometry arrives in pairs",
+        "body": "The US$35 below is my proposed fee. No separate reward has been approved here, "
+                "so please don’t start work expecting payment from this thread.",
+    }) is True
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora. Comment /claim to claim it.",
+    }) is False
+
+
+def test_is_question_flags_interrogative_titles(bot):
+    # UniflexAI/tinynav#290/#291/#292 : questions de tiers sur une prime, pas une annonce.
+    assert bot.is_question({
+        "title": "Control bounty: should shifting waypoint timestamps preserve the sampled path?"
+    }) is True
+    assert bot.is_question({"title": "[Bounty] Would desktop GPU benchmarks qualify for DINOv2 INT8?"}) is True
+    assert bot.is_question({"title": "[BOUNTY $50] Add docs"}) is False
+    assert bot.is_question({"title": "Fix parser crash [Bounty $200]"}) is False
+
+
+def test_is_mirror_detects_daily_briefings(bot):
+    # laymanzzh/bounty-scout#1 : « Bounty Scout 简报 2026-12-27 » = digest make.fun, pas une prime.
+    assert bot.is_mirror({"title": "Bounty Scout 简报 2026-12-27", "body": "", "labels": []}) is True
+    assert bot.is_mirror({"title": "Bounty briefing 2026-12-27", "body": "", "labels": []}) is True
+    assert bot.is_mirror({"title": "[Bounty $200] Fix parser crash", "body": "Reward $200", "labels": []}) is False
+
+
 def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch):
     """Soumission spontanée xode-wiki-site#12 : rejetée avant toute création d'issue board."""
     monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
