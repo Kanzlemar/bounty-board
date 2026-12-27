@@ -848,7 +848,8 @@ def _sync_notifications_inbox(state=None):
             continue
         if alerts >= MAX_INBOX_ALERTS:
             break
-        notify.telegram(f"🔔 [{reason}] {repo} — {title} {link}")
+        if CFG.get("telegram_notifications", True):
+            notify.telegram(f"🔔 [{reason}] {repo} — {title} {link}")
         alerts += 1
         if _ack_notification(notif):
             announced.pop(thread_id, None)
@@ -942,7 +943,8 @@ def sync_notifications(state, owner=None):
         if item.get("state") != prev.get("state"):
             fresh.append(f"📌 {key} est passé {item.get('state')}")
         for text in fresh:
-            notify.telegram(f"{text} {item.get('html_url', '')}")
+            if CFG.get("telegram_notifications", True):
+                notify.telegram(f"{text} {item.get('html_url', '')}")
             alerts += 1
         threads[key] = {
             "updated_at": updated,

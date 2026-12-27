@@ -21,6 +21,7 @@
   "commission_rate": 0.1,
   "board_url": "https://github.com/Bx1-dev/bounty-board",
   "telegram_new_bounties": false,
+  "telegram_notifications": false,
   "auto_claim": true,
   "auto_claim_min_amount": 100,
   "auto_claim_repos": [

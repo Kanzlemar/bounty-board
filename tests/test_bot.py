@@ -1711,6 +1711,7 @@ def _notif_item(updated_at, number=55422, state="open", pull_request=None):
 
 
 def test_sync_notifications_bootstraps_then_alerts_new_comment(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_notifications", True)
     state = {}
     search = {"items": []}
     comments = []
@@ -1740,6 +1741,21 @@ def test_sync_notifications_bootstraps_then_alerts_new_comment(bot, monkeypatch)
     assert "nodejs/node#55422" in sent[0]
 
 
+def test_sync_notifications_silencieux_quand_drapeau_off(bot, monkeypatch):
+    """Drapeau telegram_notifications=false : le compteur bouge mais aucun message Telegram."""
+    monkeypatch.setitem(bot.CFG, "telegram_notifications", False)
+    state = {"threads": {"nodejs/node#55422": {
+        "updated_at": "2026-12-24T10:00:00Z", "state": "open", "last_comment": 100, "last_review": 0}}}
+    search = {"items": [_notif_item("2026-12-24T12:00:00Z")]}
+    comments = [{"id": 101, "user": {"login": "61465"}, "body": "new answer"}]
+    monkeypatch.setattr(bot.gh, "get_json", lambda url, headers=None, params=None: search)
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
+    sent = []
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+    assert bot.sync_notifications(state, owner="Bx1-dev") == 1
+    assert sent == []
+
+
 def test_sync_notifications_ignores_self_and_bot_comments(bot, monkeypatch):
     state = {"threads": {"nodejs/node#55422": {
         "updated_at": "2026-12-24T10:00:00Z", "state": "open", "last_comment": 100, "last_review": 0}}}
@@ -1759,6 +1775,7 @@ def test_sync_notifications_ignores_self_and_bot_comments(bot, monkeypatch):
 
 
 def test_sync_notifications_alerts_review_and_state_change(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_notifications", True)
     state = {"threads": {"nodejs/node#68580": {
         "updated_at": "2026-12-24T10:00:00Z", "state": "open", "last_comment": 100, "last_review": 0}}}
     search = {"items": [_notif_item("2026-12-24T15:00:00Z", number=68580, state="closed", pull_request={"url": "x"})]}
@@ -1788,6 +1805,7 @@ def test_sync_notifications_survives_search_failure(bot, monkeypatch):
 
 
 def test_sync_notifications_api_alerts_and_marks_read(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_notifications", True)
     monkeypatch.setattr(bot, "NOTIF_TOKEN", "ghp_test")
     items = [
         {
@@ -1850,6 +1868,7 @@ def test_warn_token_expiry_alerts_once_per_day(bot, monkeypatch):
 
 
 def test_inbox_skips_workflow_failures(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_notifications", True)
     """Les échecs de workflow ne sont jamais relayés : notify_failure.py s'en charge, dédupliqué."""
     notifs = [
         {
@@ -1879,6 +1898,7 @@ def test_inbox_skips_workflow_failures(bot, monkeypatch):
 
 
 def test_inbox_does_not_repeat_when_patch_fails(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_notifications", True)
     """PATCH refusé → la notification reste non lue : on ne la ré-annonce pas au scan suivant."""
     notif = {
         "id": "333",
