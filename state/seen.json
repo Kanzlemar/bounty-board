@@ -1174,13 +1174,16 @@
     "auto_claimed": false,
     "commission": 10.0,
     "commission_dev": "nikhilkumarpanigrahi",
-    "commission_status": "due",
+    "commission_status": "cancelled",
     "commission_due_at": "2026-12-26T05:32:50Z",
-    "solved": true,
+    "solved": false,
     "paid": false,
     "paid_evidence": null,
     "solved_at": "2026-12-26T09:43:50.009571+00:00",
-    "reminded_at": "2026-12-26T11:33:44.378190+00:00"
+    "reminded_at": "2026-12-26T11:33:44.378190+00:00",
+    "verdict": "rejected",
+    "verdict_reason": "Issue source fastify/fastify#7475 fermée not_planned (rejetée, non payée).",
+    "board_closed": 121
   },
   "7279512895": {
     "board": 123,
@@ -1203,10 +1206,13 @@
     "notified": true,
     "auto_claimed": true,
     "claim_withdrawn_at": "2026-12-26T09:47:09.454507+00:00",
-    "solved": true,
+    "solved": false,
     "paid": false,
     "paid_evidence": null,
-    "solved_at": "2026-12-26T20:36:24.336255+00:00"
+    "solved_at": "2026-12-26T20:36:24.336255+00:00",
+    "verdict": "rejected",
+    "verdict_reason": "Issue source bad-antics/lateralus-lang#2880 fermée not_planned (rejetée, non payée).",
+    "board_closed": 124
   },
   "7281718190": {
     "board": 126,
@@ -1233,10 +1239,13 @@
     "commission_status": "cancelled",
     "commission_due_at": "2026-12-26T05:22:24Z",
     "commission_decision": "Auto-claim du courtier lui-même (@Bx1-dev) — aucune commission à se facturer.",
-    "solved": true,
+    "solved": false,
     "paid": false,
     "paid_evidence": null,
-    "solved_at": "2026-12-26T09:33:05.872515+00:00"
+    "solved_at": "2026-12-26T09:33:05.872515+00:00",
+    "verdict": "rejected",
+    "verdict_reason": "Issue source fastify/fastify#7476 fermée not_planned (rejetée, non payée).",
+    "board_closed": 128
   },
   "7282345090": {
     "board": 129,
