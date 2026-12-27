@@ -1427,10 +1427,13 @@
     "at": "2026-12-26T17:57:06.400624+00:00",
     "notified": true,
     "auto_claimed": false,
-    "solved": true,
+    "solved": false,
     "paid": false,
     "paid_evidence": null,
-    "solved_at": "2026-12-27T10:05:50.677882+00:00"
+    "solved_at": "2026-12-27T10:05:50.677882+00:00",
+    "verdict": "rejected",
+    "verdict_reason": "Issue source fastify/fastify#7493 fermée not_planned (rejetée, non payée).",
+    "board_closed": 146
   },
   "7295384517": {
     "board": 147,
