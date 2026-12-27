@@ -107,6 +107,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
+    monkeypatch.setattr(bot, "void_not_planned", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
@@ -188,6 +189,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
+    monkeypatch.setattr(bot, "void_not_planned", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
@@ -290,6 +292,88 @@ def test_reopen_unsettled_tolere_un_refus_http(bot, monkeypatch):
     monkeypatch.setattr(bot, "gh_patch", fake_gh_patch)
 
     assert bot.reopen_unsettled() == 1
+
+
+def test_void_not_planned_cancels_phantom_commission(bot, monkeypatch):
+    seen = {
+        "333": {
+            "board": 42,
+            "amount": 100,
+            "url": "https://github.com/a/b/issues/3",
+            "commission_status": "due",
+            "commission_dev": "dev1",
+            "reminded_at": "2026-12-26T11:33:50Z",
+        }
+    }
+    calls = []
+
+    def fake_gh_get(url, params=None):
+        if url.endswith("/repos/owner/board/issues") and params and params.get("labels") == "claimed":
+            return [
+                {
+                    "number": 42,
+                    "title": "[BOUNTY $100] a/b#3 — fix",
+                    "body": "Link: https://github.com/a/b/issues/3",
+                    "labels": [{"name": "claimed"}, {"name": "solved"}],
+                    "assignee": {"login": "dev1"},
+                }
+            ]
+        if url.endswith("/repos/owner/board/issues") and params and params.get("labels") == "solved":
+            return []
+        if url.endswith("/repos/a/b/issues/3"):
+            return {"state": "closed", "state_reason": "not_planned"}
+        raise AssertionError(url)
+
+    monkeypatch.setattr(bot, "gh_get", fake_gh_get)
+
+    class Resp:
+        status_code = 204
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(bot.requests, "post", lambda url, **kw: calls.append(("POST", url, kw.get("json"))) or Resp())
+    monkeypatch.setattr(bot.requests, "patch", lambda url, **kw: calls.append(("PATCH", url, kw.get("json"))) or Resp())
+    monkeypatch.setattr(
+        bot.requests, "delete", lambda url, **kw: calls.append(("DELETE", url, kw.get("json"))) or Resp()
+    )
+
+    assert bot.void_not_planned(seen) == 1
+    entry = seen["333"]
+    assert entry["verdict"] == "rejected"
+    assert entry["solved"] is False
+    assert entry["commission_status"] == "cancelled"
+    assert entry["board_closed"] == 42
+    comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
+    assert "@dev1" in comment and "not planned" in comment and "ignore it" in comment
+    assert any(c[0] == "DELETE" and c[1].endswith("/labels/claimed") for c in calls)
+    assert any(c[0] == "DELETE" and c[1].endswith("/labels/solved") for c in calls)
+    assert any(c[0] == "DELETE" and c[1].endswith("/assignees") for c in calls)
+    assert any(c[0] == "POST" and c[2] == {"labels": ["wontfix"]} for c in calls)
+    assert any(c[0] == "PATCH" and c[2] == {"state": "closed"} for c in calls)
+    assert bot.void_not_planned(seen) == 0  # idempotent après traitement
+
+
+def test_void_not_planned_ignore_les_issues_completed(bot, monkeypatch):
+    seen = {"333": {"board": 42, "url": "https://github.com/a/b/issues/3"}}
+
+    def fake_gh_get(url, params=None):
+        if url.endswith("/repos/owner/board/issues"):
+            return [
+                {
+                    "number": 42,
+                    "title": "[BOUNTY $100] a/b#3 — fix",
+                    "body": "Link: https://github.com/a/b/issues/3",
+                    "labels": [{"name": "solved"}],
+                }
+            ]
+        if url.endswith("/repos/a/b/issues/3"):
+            return {"state": "closed", "state_reason": "completed"}
+        raise AssertionError(url)
+
+    monkeypatch.setattr(bot, "gh_get", fake_gh_get)
+    monkeypatch.setattr(bot.requests, "post", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("no post")))
+    assert bot.void_not_planned(seen) == 0
 
 
 def test_sync_claimed_marks_solved(bot, monkeypatch):
@@ -817,6 +901,7 @@ def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
+    monkeypatch.setattr(bot, "void_not_planned", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
@@ -1196,6 +1281,7 @@ def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
+    monkeypatch.setattr(bot, "void_not_planned", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)
@@ -1309,6 +1395,7 @@ def test_main_adopte_une_prime_deja_sur_le_board(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
+    monkeypatch.setattr(bot, "void_not_planned", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "withdraw_pending_claims", lambda s: 0)

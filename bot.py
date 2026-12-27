@@ -593,6 +593,84 @@ def reopen_unsettled(seen=None):
     return reopened
 
 
+def void_not_planned(seen):
+    """Annule les primes dont l'issue source a été fermée comme « not_planned » (rejetée).
+
+    Une fermeture not_planned n'est ni un merge ni un paiement : label solved retiré,
+    label wontfix posé, claim annulé, commission annulée (plus de relance).
+    """
+    boards = {}
+    for label in ("claimed", "solved"):
+        try:
+            items = gh_get(
+                f"{API}/repos/{BOARD_REPO}/issues",
+                {"labels": label, "state": "all", "per_page": 100},
+            )
+        except requests.HTTPError:
+            continue
+        for issue in items if isinstance(items, list) else []:
+            if not issue.get("pull_request") and (issue.get("title") or "").startswith("[BOUNTY"):
+                boards[issue["number"]] = issue
+    voided = 0
+    for number, issue in boards.items():
+        entry = next((e for e in seen.values() if isinstance(e, dict) and e.get("board") == number), None)
+        if entry and entry.get("verdict") == "rejected" and entry.get("board_closed") == number:
+            continue
+        match = re.search(r"https://github\.com/[^\s]+/issues/\d+", issue.get("body") or "")
+        if not match:
+            continue
+        url = match.group(0)
+        try:
+            original = gh_get(url.replace("https://github.com/", f"{API}/repos/"))
+        except requests.HTTPError:
+            continue
+        if original.get("state") != "closed" or original.get("state_reason") != "not_planned":
+            continue
+        path = url.split("github.com/", 1)[-1].split("/")
+        repo, src_number = "/".join(path[:2]), path[-1]
+        labels = {label["name"] for label in issue.get("labels", [])}
+        claimed = "claimed" in labels or bool(entry and entry.get("commission_status") == "due")
+        dev = None
+        if claimed:
+            dev = entry.get("commission_dev") if entry else None
+            assignee = (issue.get("assignee") or {}).get("login")
+            owner_login = BOARD_REPO.split("/")[0].lower()
+            if not dev and assignee and assignee.lower() != owner_login:
+                dev = assignee
+        mention = f"@{dev} " if dev else ""
+        body = (
+            f"⛔ {mention}this bounty is void: the source issue {repo}#{src_number} was closed "
+            "as not planned, so no bounty was paid. No broker fee is due."
+        )
+        if claimed or (entry and entry.get("reminded_at")):
+            body += " The earlier fee reminder is void; please ignore it. Sorry for the noise."
+        base = f"{API}/repos/{BOARD_REPO}/issues/{number}"
+        try:
+            gh_post(f"{base}/comments", {"body": body})
+            if "claimed" in labels:
+                gh_delete(f"{base}/labels/claimed")
+            if dev:
+                gh_unassign(f"{base}/assignees", dev)
+            gh_post(f"{base}/labels", {"labels": ["wontfix"]})
+            for stale in ("open", "solved"):
+                if stale in labels:
+                    gh_delete(f"{base}/labels/{stale}")
+            gh_patch(base, {"state": "closed"})
+        except requests.HTTPError as exc:
+            print(f"void: #{number} non fermée — {exc}")
+            continue
+        if entry is not None:
+            entry["verdict"] = "rejected"
+            entry["verdict_reason"] = f"Issue source {repo}#{src_number} fermée not_planned (rejetée, non payée)."
+            entry["solved"] = False
+            entry["board_closed"] = number
+            if entry.get("commission_status") in {"due", "declared"}:
+                entry["commission_status"] = "cancelled"
+        voided += 1
+        time.sleep(0.2)
+    return voided
+
+
 def close_rejected(seen):
     """Ferme les issues du board dont la prime a été écartée au tri (verdict passed/rejected).
 
@@ -1065,6 +1143,7 @@ def main():
     rejected = close_rejected(seen)
     tidied = tidy_closed_labels(seen)
     reopened = reopen_unsettled(seen)
+    voided = void_not_planned(seen)
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
     withdrawn = withdraw_pending_claims(seen)
@@ -1080,7 +1159,8 @@ def main():
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
         f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {tidied} board(s) nettoyé(s), "
-        f"{reopened} rouverte(s), {solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
+        f"{reopened} rouverte(s), {voided} annulée(s) not_planned, {solved} réglée(s), "
+        f"{commissions} commission(s) mise(s) à jour, "
         f"{withdrawn} claim(s) vide(s) retiré(s), "
         f"{notified} annoncée(s) sur Telegram, {mentioned} notification(s) GitHub, "
         f"{expiry_warned} alerte expiration, {len(seen)} au total"
