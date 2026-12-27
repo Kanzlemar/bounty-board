@@ -22,6 +22,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # racine du dépôt : module gh
 
 import gh  # noqa: E402
+from notify import alerts_enabled  # noqa: E402
 
 API = "https://api.github.com"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -78,8 +79,8 @@ def alert_text(name):
 
 
 def send(text):
-    if not (TELEGRAM_TOKEN and TELEGRAM_CHAT_ID):
-        print("notify_failure: Telegram non configuré — alerte ignorée")
+    if not (TELEGRAM_TOKEN and TELEGRAM_CHAT_ID and alerts_enabled()):
+        print("notify_failure: Telegram coupé — alerte ignorée")
         return False
     try:
         resp = requests.post(

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import requests
 
 import gh
+from notify import alerts_enabled
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -56,7 +57,7 @@ def main():
     if age is None or age > MAX_AGE_MIN:
         detail = f"in {age:.0f} min" if age is not None else "yet"
         message = f"BOUNTY-BROKER: no successful scan {detail} (threshold {MAX_AGE_MIN} min)."
-        if TELEGRAM_TOKEN and TELEGRAM_CHAT_ID:
+        if TELEGRAM_TOKEN and TELEGRAM_CHAT_ID and alerts_enabled():
             requests.post(
                 f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
                 json={"chat_id": TELEGRAM_CHAT_ID, "text": message, "disable_web_page_preview": True},

@@ -10,8 +10,23 @@ from pathlib import Path
 import requests
 
 ENV_FILE = Path(__file__).with_name(".env")
+CONFIG_FILE = Path(__file__).with_name("config.json")
 DECISIONS_FILE = Path("state/decisions.json")
 OFFSET_FILE = Path("state/tg_offset.json")
+
+
+def alerts_enabled():
+    """Telegram coupé par défaut : réactivable par config telegram_notifications=true ou TELEGRAM_ALERTS=1."""
+    forced = os.environ.get("TELEGRAM_ALERTS", "").strip().lower()
+    if forced in {"1", "true", "on", "yes"}:
+        return True
+    if forced in {"0", "false", "off", "no"}:
+        return False
+    try:
+        cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bool(cfg.get("telegram_notifications", False))
 
 
 def _env(name):
@@ -41,7 +56,9 @@ def _api(method, payload=None):
 
 
 def telegram(text):
-    """Envoie un message Telegram court ; silencieux si le bot n'est pas configuré."""
+    """Envoie un message Telegram court ; silencieux si coupé ou si le bot n'est pas configuré."""
+    if not alerts_enabled():
+        return False
     chat_id = _env("TELEGRAM_CHAT_ID")
     if not chat_id:
         return False

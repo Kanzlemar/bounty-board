@@ -31,6 +31,7 @@ def test_watchdog_ok_when_recent(monkeypatch):
 
 
 def test_watchdog_alerts_when_stale(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_ALERTS", "1")
     wd = load_watchdog(monkeypatch)
     monkeypatch.setattr(wd, "gh", type("G", (), {"get_json": staticmethod(lambda *a, **k: _runs(90))})())
     monkeypatch.setattr(wd, "TELEGRAM_TOKEN", "123:abc")

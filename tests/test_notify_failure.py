@@ -68,6 +68,7 @@ def test_unknown_current_run_fails_open(monkeypatch):
 
 
 def test_main_sends_one_alert_on_first_failure(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_ALERTS", "1")
     nf = load_nf(monkeypatch)
     monkeypatch.setattr(nf, "gh", FakeGh([_run(900, "failure", 0), _run(899, "success", 3)]))
     sent = []

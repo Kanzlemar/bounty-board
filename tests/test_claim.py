@@ -402,6 +402,7 @@ def test_claim_accepts_leading_space(monkeypatch, tmp_path):
 
 
 def test_claim_envoie_alerte_telegram(monkeypatch, tmp_path):
+    monkeypatch.setenv("TELEGRAM_ALERTS", "1")
     claim = load_claim(monkeypatch, tmp_path, make_event())
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
