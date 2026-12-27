@@ -1623,7 +1623,11 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/3082",
     "at": "2026-12-27T09:10:06.500715+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 2.5,
+    "commission_dev": "mrZhigach",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-27T16:36:36Z"
   },
   "7307366247": {
     "board": 166,
@@ -1671,6 +1675,10 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/3128",
     "at": "2026-12-27T13:06:19.850660+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 2.5,
+    "commission_dev": "strathwelldynamics-spec",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-27T16:39:49Z"
   }
 }
