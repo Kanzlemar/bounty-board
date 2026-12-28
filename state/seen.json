@@ -1783,5 +1783,25 @@
     "at": "2026-12-28T07:05:01.445352+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7330609095": {
+    "board": 183,
+    "amount": 25.0,
+    "lang": "Python",
+    "score": 27.2,
+    "url": "https://github.com/bad-antics/lateralus-lang/issues/3259",
+    "at": "2026-12-28T11:16:03.196926+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7330558107": {
+    "board": 184,
+    "amount": 25.0,
+    "lang": "Python",
+    "score": 27.2,
+    "url": "https://github.com/bad-antics/lateralus-lang/issues/3258",
+    "at": "2026-12-28T11:16:04.837877+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
