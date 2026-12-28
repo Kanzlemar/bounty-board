@@ -1803,5 +1803,25 @@
     "at": "2026-12-28T11:16:04.837877+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7331487438": {
+    "board": 185,
+    "amount": 100.0,
+    "lang": "TypeScript",
+    "score": 108.8,
+    "url": "https://github.com/yuzzihe/tongxin-hotel-lock-integration/issues/7",
+    "at": "2026-12-28T12:02:20.724955+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7331487041": {
+    "board": 186,
+    "amount": 100.0,
+    "lang": "TypeScript",
+    "score": 108.8,
+    "url": "https://github.com/yuzzihe/tongxin-hotel-lock-integration/issues/6",
+    "at": "2026-12-28T12:02:22.362801+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
