@@ -85,8 +85,8 @@ def load_claim(monkeypatch, tmp_path, event):
 
 def make_issue():
     return {
-        "number": 124,
-        "title": "[BOUNTY $25] bad-antics/lateralus-lang#2880 — [bounty] stdlib time/tz",
+        "number": 191,
+        "title": "[BOUNTY $300] bad-antics/lateralus-lang#3280 — [bounty] lsp-hover-signatures",
         "body": (
             "Bounty: $25\nLanguage: Python\nScore: 27.2\n"
             "Link: https://github.com/bad-antics/lateralus-lang/issues/2880\n\n---\n"
